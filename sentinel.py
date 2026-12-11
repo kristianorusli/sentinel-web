@@ -192,7 +192,7 @@ def audit_headers_and_cookies(raw_headers: list, final_url: str, findings: list)
             missing_flags.append("SameSite")
         if missing_flags:
             findings.append(Finding(
-                "MEDIUM", "VULN", f"Atribut Keamanan Cookie Lemah ({c_name})",
+                ("HIGH" if re.search(r"(sess|auth|token|jwt|sid|login)", c_name, re.I) else "LOW"), "VULN", f"Atribut Keamanan Cookie Lemah ({c_name})",
                 f"Cookie '{c_name}' kehilangan flag {', '.join(missing_flags)} (berisiko pencurian sesi via XSS/CSRF).",
                 f"Setel atribut lengkap pada cookie '{c_name}': Secure; HttpOnly; SameSite=Lax"
             ))
@@ -343,6 +343,7 @@ def render_report(raw_url: str, final_url: str, status: int, tls_info: tuple, fi
 def main():
     parser = argparse.ArgumentParser(description="Sentinel-Web: URL Threat Intelligence & Web Security Auditor")
     parser.add_argument("url", help="Link/URL website yang akan diaudit (contoh: https://example.com)")
+    parser.add_argument("--json", action="store_true", help="Output hasil audit dalam format JSON")
     args = parser.parse_args()
 
     banner()
@@ -361,7 +362,10 @@ def main():
     if final_host:
         audit_dns_email(final_host, findings)
 
-    render_report(url, final_url, status, tls_info, findings)
+    if args.json:
+        print(json.dumps({"target": url, "final_url": final_url, "status": status, "findings": [vars(f) for f in findings]}, indent=2))
+    else:
+        render_report(url, final_url, status, tls_info, findings)
 
 if __name__ == "__main__":
     try:
