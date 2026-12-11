@@ -103,7 +103,7 @@ def fetch_target(url: str, findings: list):
             body = resp.read(262144).decode("utf-8", errors="ignore")
             orig_host = urllib.parse.urlparse(url).hostname
             final_host = urllib.parse.urlparse(final_url).hostname
-            if orig_host and final_host and orig_host != final_host:
+            if orig_host and final_host and orig_host != final_host and not (final_host.endswith("." + orig_host) or orig_host.endswith("." + final_host)):
                 findings.append(Finding(
                     "MEDIUM", "THREAT", "Redirect Lintas Domain Terdeteksi",
                     f"URL dialihkan dari '{orig_host}' ke domain berbeda '{final_host}' ({len(redirect_chain)} hop).",
