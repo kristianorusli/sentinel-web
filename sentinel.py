@@ -276,7 +276,8 @@ def audit_dns_email(host: str, findings: list):
     parts = host.split(".")
     if len(parts) < 2:
         return
-    root_domain = ".".join(parts[-2:])
+    cc_slds = {"ac.id","co.id","go.id","or.id","sch.id","web.id","my.id","co.uk","org.uk","ac.uk","com.au","co.jp","com.sg","com.my"}
+    root_domain = ".".join(parts[-3:]) if len(parts) >= 3 and ".".join(parts[-2:]).lower() in cc_slds else ".".join(parts[-2:])
     try:
         ipaddress.ip_address(host)
         return
