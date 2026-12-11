@@ -340,32 +340,49 @@ def render_report(raw_url: str, final_url: str, status: int, tls_info: tuple, fi
         print(f"    {DIM}Analisis :{R} {f.detail}")
         print(f"    {GREEN}Perbaikan:{R} {f.fix}")
 
-def main():
-    parser = argparse.ArgumentParser(description="Sentinel-Web: URL Threat Intelligence & Web Security Auditor")
-    parser.add_argument("url", help="Link/URL website yang akan diaudit (contoh: https://example.com)")
-    parser.add_argument("--json", action="store_true", help="Output hasil audit dalam format JSON")
-    args = parser.parse_args()
+import os
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import scanner_ext
 
-    banner()
-    url = normalize_url(args.url)
+def audit_one(raw_url: str) -> dict:
+    url = normalize_url(raw_url)
     findings = []
-
     analyze_url_heuristics(url, findings)
     status, final_url, raw_headers, body = fetch_target(url, findings)
     final_host = urllib.parse.urlparse(final_url).hostname or ""
-
+    waf = scanner_ext.detect_waf_cdn(raw_headers) if raw_headers else ["Tidak Terdeteksi"]
     tls_info = audit_tls(final_host, findings) if final_url.startswith("https://") else (None, None, None)
+    sec_txt = False
     if raw_headers:
         audit_headers_and_cookies(raw_headers, final_url, findings)
         audit_cors(final_url, findings)
         audit_html_and_exposure(final_url, body, findings)
+        sec_txt = scanner_ext.audit_surface(final_url, findings, Finding)
     if final_host:
         audit_dns_email(final_host, findings)
+    return {"url": url, "final_url": final_url, "status": status, "waf": waf, "sec_txt": sec_txt, "tls": tls_info, "findings": findings}
 
+def main():
+    parser = argparse.ArgumentParser(description="Sentinel-Web v1.2.0: URL Threat & Web Security Auditor")
+    parser.add_argument("url", nargs="?", help="URL website tunggal")
+    parser.add_argument("-f", "--file", help="Berkas .txt daftar URL (satu per baris)")
+    parser.add_argument("-w", "--workers", type=int, default=5, help="Jumlah worker paralel (default: 5)")
+    parser.add_argument("--json", action="store_true", help="Output format JSON")
+    args = parser.parse_args()
+    if not args.url and not args.file:
+        parser.error("Masukkan URL target atau gunakan -f <file_daftar_url.txt>.")
+    targets = scanner_ext.load_targets(args.file) if args.file else [args.url]
+    results = scanner_ext.run_batch(audit_one, targets, args.workers) if len(targets) > 1 else [audit_one(targets[0])]
     if args.json:
-        print(json.dumps({"target": url, "final_url": final_url, "status": status, "findings": [vars(f) for f in findings]}, indent=2))
-    else:
-        render_report(url, final_url, status, tls_info, findings)
+        out = [{"target": r["url"], "final_url": r["final_url"], "status": r["status"], "waf_cdn": r["waf"], "security_txt": r["sec_txt"], "findings": [vars(f) for f in r["findings"]]} for r in results]
+        print(json.dumps(out[0] if len(out) == 1 and not args.file else out, indent=2))
+        return
+    banner()
+    for i, r in enumerate(results):
+        if i > 0:
+            print(f"\n{DIM}{"-" * 62}{R}")
+        print(f"{BLUE}Edge/WAF/CDN {R}: {", ".join(r["waf"])} | security.txt: {"Ada" if r["sec_txt"] else "Tidak Ada"}")
+        render_report(r["url"], r["final_url"], r["status"], r["tls"], r["findings"])
 
 if __name__ == "__main__":
     try:
