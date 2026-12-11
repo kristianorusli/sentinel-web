@@ -2,24 +2,21 @@
 
 ![Python](https://img.shields.io/badge/Python-3.9%2B-blue) ![Dependencies](https://img.shields.io/badge/Dependencies-Zero-brightgreen) ![License](https://img.shields.io/badge/License-MIT-purple)
 
-Zero-dependency **URL Threat Intelligence** and **Defensive Web Vulnerability Auditor** CLI built for Termux and Linux workstations.
+Zero-dependency **URL Threat Intelligence** and **Defensive Web Vulnerability Auditor** CLI for Termux and Linux.
 
 ## Capabilities
 
-- **Phishing & Malware Heuristics:** Detects IDN Punycode homographs (`xn--`), `@` URL credential masking, raw IP hosts, cross-domain redirects, hidden zero-pixel iframes, and obfuscated JavaScript (`eval`/`atob`).
-- **Web Hardening Audit:** Audits TLS/X.509 cipher & expiration, HSTS, CSP, X-Frame-Options, cookie security flags (`Secure`, `HttpOnly`, `SameSite`), CORS origin reflection, exposed `/.git/HEAD` & `/.env`, and DNS SPF/DMARC records.
-- **Actionable Remediation:** Outputs exact Nginx/Apache/DNS configuration fixes for every detected vulnerability.
+- **WAF / CDN Edge Fingerprinting:** Identifies Cloudflare, AWS CloudFront, Akamai, Fastly, Imperva, Sucuri, F5 BIG-IP, Vercel, and Netlify reverse proxies.
+- **Multi-Threaded Batch Auditing:** Scans URL lists concurrently (`-f targets.txt -w 5`) using standard library worker pools.
+- **Phishing & Malware Heuristics:** Detects IDN Punycode homographs (`xn--`), `@` URL credential masking, raw IP hosts, cross-domain redirects, hidden zero-pixel iframes, and obfuscated JavaScript.
+- **Web Hardening Audit:** Audits TLS/X.509 cipher & expiration, HSTS, CSP, X-Frame-Options, session-aware cookie flags, CORS reflection, HTTP `TRACE`/`TRACK`, `security.txt`, exposed `/.git/HEAD` & `/.env`, and DNS SPF/DMARC.
 
-## Installation
+## Quick Install
 
-    git clone https://github.com/kristianorusli/sentinel-web.git
-    cd sentinel-web
-    chmod +x sentinel.py
+    curl -fsSL https://raw.githubusercontent.com/kristianorusli/sentinel-web/main/install.sh | sh
 
 ## Usage
 
-    # Standard security audit report
-    python3 sentinel.py https://example.com
-
-    # Structured JSON output for pipelines
-    python3 sentinel.py https://example.com --json
+    sentinel https://example.com
+    sentinel -f targets.txt -w 5
+    sentinel https://example.com --json
