@@ -364,14 +364,16 @@ def audit_one(raw_url: str) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Sentinel-Web v1.2.0: URL Threat & Web Security Auditor")
-    parser.add_argument("url", nargs="?", help="URL website tunggal")
+    parser.add_argument("urls", nargs="*", help="Satu atau beberapa URL website target")
     parser.add_argument("-f", "--file", help="Berkas .txt daftar URL (satu per baris)")
     parser.add_argument("-w", "--workers", type=int, default=5, help="Jumlah worker paralel (default: 5)")
     parser.add_argument("--json", action="store_true", help="Output format JSON")
     args = parser.parse_args()
-    if not args.url and not args.file:
-        parser.error("Masukkan URL target atau gunakan -f <file_daftar_url.txt>.")
-    targets = scanner_ext.load_targets(args.file) if args.file else [args.url]
+    targets = list(args.urls)
+    if args.file:
+        targets.extend(scanner_ext.load_targets(args.file))
+    if not targets:
+        parser.error("Masukkan minimal satu URL target atau gunakan -f <file_daftar_url.txt>.")
     results = scanner_ext.run_batch(audit_one, targets, args.workers) if len(targets) > 1 else [audit_one(targets[0])]
     if args.json:
         out = [{"target": r["url"], "final_url": r["final_url"], "status": r["status"], "waf_cdn": r["waf"], "security_txt": r["sec_txt"], "findings": [vars(f) for f in r["findings"]]} for r in results]
